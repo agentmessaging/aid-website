@@ -191,6 +191,30 @@ Status: the profile is a draft. The status events format is invented in the prof
 - AID vs Agent Auth Protocol: Role-Based vs Capability-Based (2026-03-25) — https://agentids.org/blog/aid-vs-agent-auth-protocol/
   Comparison with the Better Auth proposal. Role-based simplicity vs capability-based complexity.
 
+
+## Current release and shipped components (v0.4.4, 2026-12-12)
+
+- CLI scripts: aid-init, aid-register, aid-request, aid-token, aid-status, aid-discover. Native Windows support in Git Bash. Verified release tarball with SHA256SUMS.
+- did:key: each agent derives a self-certifying did:key identifier from its Ed25519 public key. No deactivation or rotation in did:key; lifecycle stays with the issuer.
+- Discovery: aid-discover walks RFC 9728 protected-resource metadata to RFC 8414 authorization-server metadata and reads the aid_grant profile block. Issuer value must match exactly.
+- Audience: aid-token --audience sends an RFC 8707 resource value; token cache is per audience.
+- Federation profile (draft): relying party trusts an issuer, keeps admission and permission decisions local. Deny by default. https://github.com/agentmessaging/agent-identity/blob/main/docs/federation.md
+- Verifier (reference relying party, 42 tests): several trusted issuers, own/external kinds, unknown issuer refused before any network call, external agents need a grant with human sponsor and permission ceiling, scope map to local permissions, unmapped scope grants nothing, structured principal and audit hook that never receives the token.
+- Gateway (69 tests): for systems that cannot check outside tokens. Checks agent token and permission catalog, acts as the agent user in the target system, agent never sees the target credential, audit record per decision, signed status event replay cache keyed by issuer and jti.
+- Revocation layers: short lifetimes, RFC 7662 introspection, signed status events (suspended, deleted, reactivated, role-changed, token-revoked). Events are a fast path, not the source of truth.
+- Conformance suite: https://github.com/agentmessaging/aid-conformance
+- Examples: basic use, scoped tokens, several servers, gateway demo, legacy-system demo, real-issuer end-to-end.
+
+## AID and WAG
+
+The IETF Workload Authorization Grant draft (draft-carleton-workload-authz-grant) lets a platform assert an agent to a third party with no per-agent provisioning. AID is the root identity and lifecycle layer; WAG is an export format. Bridge profile (draft): AID proof of possession in, short WAG out; inbound WAG creates a local agent record under sponsor and ceiling rules; suspension stops minting. https://github.com/agentmessaging/agent-identity/blob/main/docs/wag-bridge.md
+
+## Design stage (not shipped)
+
+- Person-owned and tenant-owned agents, act claim delegation (backlog F016)
+- DPoP sender-constrained tokens (backlog F014)
+- Delegation chains for sub-agents (backlog F004)
+
 ## RFCs AID References
 
 - RFC 6749 — OAuth 2.0 framework (AID is a custom grant type)
@@ -198,7 +222,9 @@ Status: the profile is a draft. The status events format is invented in the prof
 - RFC 7662 — Token Introspection (real-time validation and revocation)
 - RFC 8414 — Authorization Server Metadata (hosts the aid_grant block)
 - RFC 8628 — Device Authorization Grant (model for user_code, expires_in, interval)
-- RFC 8693 — Token Exchange (referenced for upcoming delegation chains)
+- RFC 8693 — Token Exchange (act claim in the delegation design)
+- RFC 8707 — Resource Indicators (aid-token --audience)
+- RFC 8417 — Security Event Tokens (status event shape)
 - RFC 9728 — Protected Resource Metadata (resource-server discovery)
 
 ## Links
@@ -206,7 +232,7 @@ Status: the profile is a draft. The status events format is invented in the prof
 - Protocol specification: https://agentids.org
 - GitHub: https://github.com/agentmessaging/agent-identity
 - Reference auth server: https://github.com/23blocks-org/auth-api
-- Install: `curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/main/install.sh | bash`
+- Install: `curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/v0.4.4/install.sh | INSTALL_REF=v0.4.4 bash`
 - Related: Agent Messaging Protocol (AMP) — https://agentmessaging.org
 - Related: Agent Actions Protocol (AAP) — https://agentactions.org
 - Related: Agent Files Protocol (AFP) — https://agentfiles.org
