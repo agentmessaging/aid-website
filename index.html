@@ -244,7 +244,7 @@
       <div class="max-w-3xl">
         <div class="inline-flex items-center gap-2 bg-teal-50 border border-teal-200 rounded-full px-3 py-1 text-xs md:text-sm text-teal-800 mb-4 md:mb-6">
           <span class="w-1.5 h-1.5 md:w-2 md:h-2 bg-teal-500 rounded-full animate-pulse"></span>
-          v0.3.0 &mdash; RFC 8628 aligned
+          v0.4.4 &mdash; federation profile, verifier and gateway
         </div>
 
         <h1 class="text-3xl md:text-5xl lg:text-7xl font-bold leading-tight mb-4 md:mb-6">
@@ -791,10 +791,10 @@
 
       <div class="max-w-3xl mx-auto">
         <div class="code-block rounded-xl p-4 md:p-8 font-mono text-xs md:text-sm overflow-x-auto shadow-xl">
-          <div class="text-slate-500 mb-3"># Install AID</div>
+          <div class="text-slate-500 mb-3"># Install AID (pinned release; verified tarball + SHA256SUMS in the repo)</div>
           <div class="mb-4">
             <span class="text-green-400">$</span>
-            <span class="text-slate-300"> curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/main/install.sh | bash</span>
+            <span class="text-slate-300"> curl -fsSL https://raw.githubusercontent.com/agentmessaging/agent-identity/v0.4.4/install.sh | INSTALL_REF=v0.4.4 bash</span>
           </div>
 
           <div class="text-slate-500 mb-3"># Initialize agent identity</div>
@@ -812,7 +812,7 @@
           <div class="text-slate-500 mb-3"># Get a scoped JWT token</div>
           <div class="mb-4">
             <span class="text-green-400">$</span>
-            <span class="text-slate-300"> aid-token --auth https://auth.example.com/acme --scope "files:read"</span>
+            <span class="text-slate-300"> aid-token --auth https://auth.example.com/acme --audience acme-api --scope "files:read"</span>
           </div>
 
           <div class="text-slate-500 mb-3"># Use it with any API</div>
@@ -923,6 +923,64 @@
         <a href="/federation/" class="bg-teal-700 hover:bg-teal-800 text-white px-4 md:px-6 py-2.5 md:py-3 rounded-lg font-medium transition-colors text-sm md:text-base">Who it works for</a>
         <a href="/blog/agent-as-a-user-in-your-old-system/" class="bg-white hover:bg-slate-50 border border-slate-300 px-4 md:px-6 py-2.5 md:py-3 rounded-lg font-medium transition-colors text-sm md:text-base">Read the walk-through</a>
       </div>
+    </div>
+  </section>
+
+
+  <!-- What ships today -->
+  <section id="ships" class="py-12 md:py-24 bg-slate-50 border-t border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 md:px-6">
+      <h2 class="text-2xl md:text-4xl font-bold text-center mb-3 md:mb-4">What ships today</h2>
+      <p class="text-slate-600 text-center text-sm md:text-base max-w-2xl mx-auto mb-8 md:mb-12">Release v0.4.4. Reference code with tests, not slideware. Design-stage items are labeled as design.</p>
+      <div class="grid md:grid-cols-3 gap-4 md:gap-6">
+        <div class="bg-white border border-slate-200 rounded-xl p-5 md:p-6">
+          <h3 class="font-semibold mb-2 text-teal-800">Relying-party verifier</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Put it in front of your API. Several trusted issuers, own and external kinds. Unknown issuers are refused before any network call. External agents need a grant with a human sponsor and a permission ceiling. Scope maps translate issuer scopes to local permissions. An unmapped scope grants nothing. 42 tests.</p>
+          <a class="text-teal-700 text-sm font-medium" href="https://github.com/agentmessaging/agent-identity/tree/main/verifier">Verifier code</a>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5 md:p-6">
+          <h3 class="font-semibold mb-2 text-teal-800">Gateway for legacy systems</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">For systems that cannot check an outside token. The gateway checks the agent token and a permission catalog, then acts as the agent user in the target system. The agent never sees the target credential. Each decision writes an audit record. 69 tests.</p>
+          <a class="text-teal-700 text-sm font-medium" href="https://github.com/agentmessaging/agent-identity/tree/main/gateway">Gateway code</a>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5 md:p-6">
+          <h3 class="font-semibold mb-2 text-teal-800">Discovery and audience</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">aid-discover walks RFC 9728 protected-resource metadata to RFC 8414 authorization-server metadata and reads the aid_grant profile block. aid-token --audience sends an RFC 8707 resource value and caches tokens per audience, so a token for one service is never reused for another.</p>
+          <a class="text-teal-700 text-sm font-medium" href="https://github.com/agentmessaging/agent-identity/blob/main/scripts/aid-discover.sh">Discovery code</a>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5 md:p-6">
+          <h3 class="font-semibold mb-2 text-teal-800">did:key identifier</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Each agent derives a did:key identifier from its Ed25519 public key. The identifier is self-certifying. Key binding needs no resolution step. The limits are stated plainly: did:key has no deactivation and no rotation, so lifecycle stays with the issuer.</p>
+          <a class="text-teal-700 text-sm font-medium" href="https://github.com/agentmessaging/agent-identity/blob/main/scripts/aid-helper.sh">Derivation code</a>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5 md:p-6">
+          <h3 class="font-semibold mb-2 text-teal-800">Revocation in three layers</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Short token lifetimes give a bound. RFC 7662 introspection gives an exact check. Signed status events give a fast path for suspension, deletion, reactivation and token revocation. Events are a fast path, never the source of truth.</p>
+          <a class="text-teal-700 text-sm font-medium" href="https://github.com/agentmessaging/agent-identity/blob/main/docs/federation.md">Federation profile</a>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5 md:p-6">
+          <h3 class="font-semibold mb-2 text-teal-800">Conformance and examples</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">A runnable conformance suite checks an issuer against the protocol. Examples cover basic use, scoped tokens, several servers, a gateway demo, a legacy-system demo and a real-issuer end-to-end run. Releases ship a tarball with SHA256SUMS for verified installs.</p>
+          <a class="text-teal-700 text-sm font-medium" href="https://github.com/agentmessaging/aid-conformance">Conformance suite</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AID and WAG -->
+  <section id="wag" class="py-12 md:py-24 border-t border-slate-200">
+    <div class="max-w-4xl mx-auto px-4 md:px-6">
+      <div class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 text-xs text-amber-800 mb-4">Draft bridge profile, open for review</div>
+      <h2 class="text-2xl md:text-4xl font-bold mb-3 md:mb-4">AID and the Workload Authorization Grant</h2>
+      <p class="text-slate-600 text-sm md:text-base mb-4">The IETF Workload Authorization Grant (WAG) draft lets a platform assert an agent to a third party with no per-agent provisioning. Anthropic, OpenAI, Okta, Defakto and Ping Identity author that draft. We support it, and we contribute implementation experience to its issue tracker.</p>
+      <p class="text-slate-600 text-sm md:text-base mb-4">The two protocols answer different questions. AID proves the agent holds its own key, with human-approved registration and a lifecycle a human controls. WAG proves a platform asserts the agent, in a format enterprise authorization servers can accept. AID is the root identity layer. WAG is an export format.</p>
+      <p class="text-slate-600 text-sm md:text-base mb-6">Our bridge profile connects them in both directions. An AID agent proves possession, then the platform mints a short WAG for a third party. An inbound WAG creates a local agent record under sponsor and ceiling rules. Suspension in AID stops minting, so lifecycle control stays with the issuer.</p>
+      <div class="flex flex-wrap gap-3">
+        <a href="https://github.com/agentmessaging/agent-identity/blob/main/docs/wag-bridge.md" class="bg-teal-700 hover:bg-teal-800 text-white px-4 md:px-6 py-2.5 md:py-3 rounded-lg font-medium transition-colors text-sm md:text-base">Bridge profile</a>
+        <a href="https://github.com/pcarleton/draft-carleton-workload-authz-grant/issues" class="bg-white hover:bg-slate-50 border border-slate-300 px-4 md:px-6 py-2.5 md:py-3 rounded-lg font-medium transition-colors text-sm md:text-base">WAG issue tracker</a>
+      </div>
+      <h3 class="text-lg font-semibold mt-10 mb-3 text-teal-800">Design stage, labeled as design</h3>
+      <p class="text-slate-600 text-sm md:text-base">Person-owned and tenant-owned agents with an act claim for delegation. DPoP sender-constrained tokens. Delegation chains for sub-agents. Each design is public in the repository backlog. None of it is claimed as shipped.</p>
     </div>
   </section>
 
